@@ -1,0 +1,45 @@
+name: Wrong plural or singular
+description: plurly returned the wrong form of a word.
+title: "Wrong form: "
+labels: ["word"]
+body:
+  - type: input
+    id: word
+    attributes:
+      label: Word
+      placeholder: e.g. cactus
+    validations:
+      required: true
+  - type: dropdown
+    id: fn
+    attributes:
+      label: Function
+      options:
+        - plural
+        - singular
+        - count
+        - isPlural / isSingular
+    validations:
+      required: true
+  - type: input
+    id: got
+    attributes:
+      label: What plurly returned
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Dictionary link
+      description: A dictionary entry that shows the right form.
+  - type: input
+    id: version
+    attributes:
+      label: plurly version
+      placeholder: e.g. 1.0.0

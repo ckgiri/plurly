@@ -10,7 +10,7 @@
   <a href="https://www.npmjs.com/package/plurly?activeTab=dependencies"><img src="https://img.shields.io/badge/dependencies-0-brightgreen" alt="zero dependencies"></a>
   <a href="https://www.npmjs.com/package/plurly"><img src="https://img.shields.io/npm/types/plurly" alt="TypeScript types included"></a>
   <a href="LICENSE"><img src="https://img.shields.io/npm/l/plurly" alt="MIT license"></a>
-  <a href="https://github.com/ckgiri/plurly/issues"><img src="https://img.shields.io/badge/contributions-welcome-brightgreen" alt="contributions welcome"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/contributions-welcome-brightgreen" alt="contributions welcome"></a>
 </p>
 
 <p>
@@ -168,6 +168,8 @@ cd plurly
 npm install
 npm test
 ```
+
+[CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the project layout and the rules that keep plurly reliable. Questions and ideas are welcome in [Discussions](https://github.com/ckgiri/plurly/discussions), and everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Changelog
 
