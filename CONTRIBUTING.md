@@ -37,6 +37,7 @@ npm run build      # builds dist/
 | [src/words.ts](src/words.ts) | Irregular words, uncountable words, and the plural and singular rules |
 | [test/plurly.test.ts](test/plurly.test.ts) | Tests |
 | [test/corpus.ts](test/corpus.ts) | Common nouns with their dictionary plurals, tested in both directions |
+| [test/pluralize-list.ts](test/pluralize-list.ts) | A second, independent word list, with every intentional difference and its reason. If you fix one, remove it from `DIFFERENCES`; the tests check the list stays accurate |
 
 ## Rules that keep plurly reliable
 

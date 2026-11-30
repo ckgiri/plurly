@@ -6,7 +6,8 @@ export type Rule = readonly [RegExp, string];
 const IE_WORDS = [
   "hoodie", "techie", "foodie", "newbie", "indie", "veggie", "bookie", "junkie", "groupie", "genie", "birdie",
   "necktie", "magpie", "sortie", "cutie", "beanie", "pixie", "budgie", "collie", "reverie", "menagerie", "coterie",
-  "rotisserie", "talkie",
+  "rotisserie", "talkie", "goonie", "lassie", "faerie", "quickie", "porkpie", "hogtie", "footsie", "charlie", "auntie",
+  "bourgeoisie", "zombie", "eyrie", "lingerie", "boogie", "kiddie", "sweetie", "bootie", "movie",
 ];
 
 /** -man words with a -men plural: chairman → chairmen. A list, because human, shaman and talisman take -s. */
@@ -15,6 +16,7 @@ const MAN_WORDS = [
   "camera", "fore", "work", "fresh", "lay", "middle", "horse", "snow", "cave", "milk", "door", "repair", "handy",
   "congress", "states", "watch", "noble", "bats", "English", "French", "Irish", "Scots", "Dutch", "country",
   "kins", "clergy", "journey", "marks", "boat", "lines", "ombuds", "weather", "anchor", "alder", "yeo", "trades",
+  "super", "space", "frog", "news", "bogey", "sand", "snow", "sea", "air", "rag", "middle",
 ];
 
 /** singular → plural */
@@ -34,6 +36,14 @@ export const IRREGULAR: ReadonlyArray<readonly [string, string]> = [
   ["hippie", "hippies"], ["prairie", "prairies"], ["pie", "pies"], ["tie", "ties"], ["lie", "lies"],
   ["quiz", "quizzes"], ["axis", "axes"], ["passerby", "passersby"], ["canvas", "canvases"],
   ["this", "these"], ["that", "those"], ["is", "are"], ["was", "were"], ["has", "have"],
+  ["yes", "yeses"], ["pickaxe", "pickaxes"], ["phobia", "phobias"], ["afterlife", "afterlives"], ["christmas", "christmases"],
+  ["vertebra", "vertebrae"], ["stratum", "strata"], ["viscus", "viscera"], ["apex", "apexes"],
+  ["uterus", "uteri"], ["stratus", "strati"], ["seraph", "seraphim"], ["cherub", "cherubim"],
+  ["hoof", "hooves"], ["wharf", "wharves"],
+  // pronouns
+  ["i", "we"], ["me", "us"], ["you", "you"], ["he", "they"], ["she", "they"], ["it", "they"], ["him", "them"],
+  ["myself", "ourselves"], ["yourself", "yourselves"], ["himself", "themselves"], ["herself", "themselves"],
+  ["itself", "themselves"], ["themself", "themselves"], ["my", "our"], ["mine", "ours"], ["his", "their"],
   ...IE_WORDS.map((w) => [w, w + "s"] as const),
   ...MAN_WORDS.map((w) => [w.toLowerCase() + "man", w.toLowerCase() + "men"] as const),
 ];
@@ -52,10 +62,35 @@ export const UNCOUNTABLE: readonly string[] = [
   "economics", "athletics", "gymnastics", "pants", "scissors", "jeans", "research", "evidence", "progress",
   "health", "pollution", "garbage", "water", "chess", "aid", "bream", "carp", "cod", "elk", "pike", "tuna",
   "spacecraft", "hovercraft", "watercraft", "barracks", "crossroads", "innings", "hertz", "yen", "rendezvous",
+  "reindeer", "starfish", "shellfish", "swordfish", "shambles", "pliers", "tongs", "tennis", "golf", "measles", "mumps",
+  "rabies", "diabetes", "herpes", "billiards", "darts", "pokémon", "pokemon", "sugar", "wheat", "corn",
   // software words
   "data", "metadata", "software", "hardware", "firmware", "middleware", "malware", "spyware", "ransomware",
   "feedback", "analytics", "telemetry", "documentation", "bandwidth", "storage", "infrastructure", "tooling",
   "auth", "debris", "sms", "media", "pokemon", "emoji", "kudos",
+];
+
+/** Patterns for words with no separate plural: smallpox, Chinese, adjectives like famous. */
+export const UNCOUNTABLE_PATTERNS: readonly RegExp[] = [
+  /pox$/,
+  /^(chin|japan|portugu|vietnam|sinhal|nepal|burm|taiwan|congol|leban|malt|senegal|sudan|beng|faro|guyan|javan|balin|siam)ese$/,
+  /(?<!y)ous$/,
+];
+
+/**
+ * Other accepted plurals, read back to the singular (plurly writes the dictionary first choice):
+ * strata → stratum, seraphim → seraph, hooves → hoof.
+ */
+export const ALTERNATIVE_PLURALS: ReadonlyArray<readonly [string, string]> = [
+  ["polyhedra", "polyhedron"], ["millennia", "millennium"], ["dogmata", "dogma"], ["stigmata", "stigma"],
+  ["schemata", "schema"], ["lemmata", "lemma"], ["anathemata", "anathema"], ["stratuses", "stratus"],
+  ["seraphs", "seraph"], ["cherubs", "cherub"], ["automata", "automaton"], ["quora", "quorum"], ["uteruses", "uterus"],
+  ["monies", "money"], ["moneys", "money"], ["smilies", "smiley"], ["dwarves", "dwarf"], ["hoofs", "hoof"],
+  ["wharfs", "wharf"], ["lowlives", "lowlife"], ["bureaux", "bureau"], ["plateaux", "plateau"],
+  ["ghettoes", "ghetto"], ["buffaloes", "buffalo"], ["zeroes", "zero"], ["mementoes", "memento"],
+  ["mediums", "medium"], ["memorandums", "memorandum"], ["cactuses", "cactus"], ["funguses", "fungus"],
+  ["octopi", "octopus"], ["indexes", "index"], ["appendixes", "appendix"], ["matrixes", "matrix"],
+  ["vortices", "vortex"], ["formulae", "formula"], ["antennae", "antenna"], ["syllabuses", "syllabus"],
 ];
 
 /**
@@ -84,7 +119,7 @@ export const PLURAL_RULES: readonly Rule[] = [
   [/(matr|append)ix$/i, "$1ices"],
   [/(vert|ind)ex$/i, "$1ices"],
   [/(alumn|cact|foc|fung|nucle|radi|stimul|syllab|bacill|hippopotam)us$/i, "$1i"],
-  [/(her|potat|tomat|ech|vet|torped|embarg|volcan|mosquit|domin)o$/i, "$1oes"],
+  [/(her|potat|tomat|ech|vet|torped|embarg|volcan|mosquit|domin|tornad|ding|mang|carg|grott|desperad)o$/i, "$1oes"],
   [new RegExp(`(${SIS})sis$`, "i"), "$1ses"],
   [/(m|l)ouse$/i, "$1ice"],
   [/(quiz)$/i, "$1zes"],
@@ -95,7 +130,7 @@ export const PLURAL_RULES: readonly Rule[] = [
 ];
 
 const S_ENDINGS =
-  "alias|status|campus|(?<!a)bus|syllabus|virus|bonus|census|lens|gas|bias|atlas|plus|prospectus|apparatus|nexus|surplus|minus|chorus|circus|genius|walrus|iris|tennis|cosmos|ethos|thermos|asbestos|sinus|fetus|foetus|lotus|caucus|thesaurus|polis|trellis";
+  "alias|status|campus|(?<!a)bus|syllabus|virus|bonus|census|lens|gas|(?<!o)bias|hippopotamus|platypus|abacus|callus|consensus|nucleus|zeus|octopus|atlas|plus|prospectus|apparatus|nexus|surplus|minus|chorus|circus|genius|walrus|iris|tennis|cosmos|ethos|thermos|asbestos|sinus|fetus|foetus|lotus|caucus|thesaurus|polis|trellis";
 
 // Plurals of words that end in -i or -u: taxis → taxi, menus → menu (not "taxis" and "menus" as singulars).
 const I_U_WORDS =
@@ -109,7 +144,7 @@ export const SINGULAR_RULES: readonly Rule[] = [
   [/(matr|append)ices$/i, "$1ix"],
   [/(vert|ind)ices$/i, "$1ex"],
   [/(alumn|cact|foc|fung|nucle|radi|stimul|syllab|bacill|hippopotam)i$/i, "$1us"],
-  [/(her|potat|tomat|ech|vet|torped|embarg|volcan|mosquit|domin)oes$/i, "$1o"],
+  [/(her|potat|tomat|ech|vet|torped|embarg|volcan|mosquit|domin|tornad|ding|mang|carg|grott|desperad)oes$/i, "$1o"],
   [new RegExp(`(${SIS})ses$`, "i"), "$1sis"],
   [/(^|dor|tit|wood|book|field)(m|l)ice$/i, "$1$2ouse"],
   [/(quiz)zes$/i, "$1"],
@@ -119,6 +154,7 @@ export const SINGULAR_RULES: readonly Rule[] = [
   [new RegExp(`(${I_U_WORDS})s$`, "i"), "$1"],
   [new RegExp(`(${S_ENDINGS})(es)?$`, "i"), "$1"],
   [/(x|ch|ss|sh|zz|tz)es$/i, "$1"],
+  [/(au)s$/i, "$1"],
   [/(ss|us|is)$/i, "$1"],
   [/s$/i, ""],
 ];

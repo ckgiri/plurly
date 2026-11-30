@@ -219,7 +219,9 @@ words.plural("index"); // "indexes"
 ## Notes
 
 - plurly covers English nouns. Some words have two accepted plurals (`indices` and `indexes`, `cacti` and `cactuses`). plurly picks one, and you can change it with `addIrregularRule`.
-- All-caps words of 2 to 5 letters are treated as acronyms (`API` → `APIs`). Longer all-caps words follow the normal rules (`PERSON` → `PEOPLE`).
+- All-caps words of 2 to 5 letters are treated as acronyms (`API` → `APIs`), unless they spell a known word (`STAFF`, `CHILD` → `CHILDREN`). Longer all-caps words follow the normal rules (`PERSON` → `PEOPLE`).
+- Names that end in a digit get an s: `MP3` → `MP3s`.
+- Accuracy is tested in both directions against 943 dictionary nouns and the 663 word pairs of a widely used open-source test suite. Where plurly gives a different answer on purpose (usually the dictionary's first choice), it's listed with the reason in [test/pluralize-list.ts](test/pluralize-list.ts).
 - Only the last word changes, except for the [phrases](#phrases) listed above.
 - `data` and `media` are treated as having no separate plural, so `singular("data")` stays `"data"`.
 

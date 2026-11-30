@@ -1,4 +1,14 @@
-import { COMPOUND, HEAD_FIRST, IRREGULAR, PLURAL_RULES, SINGULAR_RULES, UNCOUNTABLE, type Rule } from "./words.js";
+import {
+  ALTERNATIVE_PLURALS,
+  COMPOUND,
+  HEAD_FIRST,
+  IRREGULAR,
+  PLURAL_RULES,
+  SINGULAR_RULES,
+  UNCOUNTABLE,
+  UNCOUNTABLE_PATTERNS,
+  type Rule,
+} from "./words.js";
 
 export interface CountOptions {
   /** Word to use for zero: count(0, "file", { zero: "no" }) → "no files". */
@@ -46,8 +56,13 @@ export interface Plurly {
   addUncountableRule(word: string | RegExp): void;
 }
 
-const isLower = (c: string | undefined) => c !== undefined && c >= "a" && c <= "z";
-const isUpper = (c: string | undefined) => c !== undefined && c >= "A" && c <= "Z";
+// Letters in any alphabet, so accented words like "pokémon" are one word. ASCII takes the fast path.
+const LOWER = /\p{Ll}/u;
+const UPPER = /\p{Lu}/u;
+const isLower = (c: string | undefined) =>
+  c !== undefined && ((c >= "a" && c <= "z") || (c > "~" && LOWER.test(c)));
+const isUpper = (c: string | undefined) =>
+  c !== undefined && ((c >= "A" && c <= "Z") || (c > "~" && UPPER.test(c)));
 
 // Where the last word starts: "blog post" → "post", "userProfile" → "Profile", "MyAPI" → "API".
 // A backward scan, so long input stays linear. -1 when the text doesn't end with a letter.
@@ -67,6 +82,17 @@ function lastWordStart(text: string): number {
 
 const ACRONYM = /(^|[^A-Z])[A-Z]{2,5}$/;
 const ACRONYM_PLURAL = /(^|[^A-Z])[A-Z]{2,5}s$/;
+// Names that end in a digit: MP3 → MP3s, Order2 → Order2s. A backward scan, so long input stays linear.
+function endsInDigitName(text: string): boolean {
+  let k = text.length - 1;
+  if (!(text[k]! >= "0" && text[k]! <= "9")) return false;
+  while (k >= 0 && /[A-Za-z0-9]/.test(text[k]!)) {
+    if (isLower(text[k]) || isUpper(text[k])) return true;
+    k--;
+  }
+  return false;
+}
+const ALTERNATIVE = new Map(ALTERNATIVE_PLURALS);
 
 function restoreCase(original: string, word: string): string {
   if (original === original.toLowerCase()) return word.toLowerCase();
@@ -152,21 +178,26 @@ export function createPlurly(): Plurly {
   const toPlural = new Map(IRREGULAR);
   const toSingular = new Map(IRREGULAR.map(([s, p]) => [p, s] as const));
   const uncountable = new Set(UNCOUNTABLE);
-  const uncountablePatterns: RegExp[] = [];
+  const uncountablePatterns: RegExp[] = [...UNCOUNTABLE_PATTERNS];
   const customPlural: Rule[] = [];
   const customSingular: Rule[] = [];
 
   const isUncountable = (lower: string) => uncountable.has(lower) || uncountablePatterns.some((re) => re.test(lower));
+  // Capitals that spell a known word (STAFF, SHEEP, CHILD) follow word rules, not the acronym rule.
+  const isKnownWord = (word: string) => {
+    const lower = word.toLowerCase();
+    return lower.length >= 3 && (isUncountable(lower) || toPlural.has(lower) || toSingular.has(lower));
+  };
 
   function convert(input: unknown, toPluralForm: boolean): string {
     const text = input == null ? "" : String(input);
     const headEnd = headFirstEnd(text);
     if (headEnd > 0) return convert(text.slice(0, headEnd), toPluralForm) + text.slice(headEnd);
-    if (toPluralForm && ACRONYM.test(text)) return text + "s";
+    if (toPluralForm && ACRONYM.test(text) && !isKnownWord(text.slice(lastWordStart(text)))) return text + "s";
     if (!toPluralForm && ACRONYM_PLURAL.test(text)) return text.slice(0, -1);
 
     const start = lastWordStart(text);
-    if (start < 0) return text;
+    if (start < 0) return toPluralForm && endsInDigitName(text) ? text + "s" : text;
     const prefix = text.slice(0, start);
     const word = text.slice(start);
     const lower = word.toLowerCase();
@@ -177,9 +208,14 @@ export function createPlurly(): Plurly {
     for (const [re, replacement] of toPluralForm ? customPlural : customSingular) {
       if (re.test(lower)) return prefix + restoreCase(word, lower.replace(re, replacement));
     }
+    // "I" is always a capital, so it can't follow the usual case rules.
+    if (lower === "i" && toPluralForm) return prefix + (word === "I" ? "we" : "WE");
+    if (lower === "we" && !toPluralForm) return prefix + "I";
     const irregular = map.get(lower);
     if (irregular !== undefined) return prefix + restoreCase(word, irregular);
     if (other.has(lower)) return text; // already in the requested form
+    const alternative = ALTERNATIVE.get(lower);
+    if (alternative !== undefined) return toPluralForm ? text : prefix + restoreCase(word, alternative);
 
     for (const base of COMPOUND) {
       const many = toPlural.get(base);
