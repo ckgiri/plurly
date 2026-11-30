@@ -36,6 +36,7 @@ npm run build      # builds dist/
 | [src/index.ts](src/index.ts) | The public API: case handling, acronyms, counts, custom rules and `createPlurly` |
 | [src/words.ts](src/words.ts) | Irregular words, uncountable words, and the plural and singular rules |
 | [test/plurly.test.ts](test/plurly.test.ts) | Tests |
+| [test/corpus.ts](test/corpus.ts) | Common nouns with their dictionary plurals, tested in both directions |
 
 ## Rules that keep plurly reliable
 
@@ -50,7 +51,7 @@ npm run build      # builds dist/
 
 For every change, add:
 
-- the word in the `PAIRS` table (it's tested in both directions automatically),
+- the word in [test/corpus.ts](test/corpus.ts) (it's tested in both directions automatically),
 - a near miss that must not change,
 - for case or acronym changes, examples with capitals and mixed case.
 

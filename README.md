@@ -43,12 +43,15 @@ count(3, "file");     // "3 files"
 
 ## ✨ Features
 
-- 🔤 **Plural and singular**: regular words, irregular words (child → children) and Latin and Greek forms (criterion → criteria)
+- 🔤 **Plural and singular**: regular words, irregular words (child → children) and Latin and Greek forms (criterion → criteria), tested against a corpus of 940+ common nouns in both directions
 - 🧠 **Already-plural safe**: `plural("cats")` stays `"cats"`, and `singular("bus")` stays `"bus"`
+- 👪 **Phrases**: `mother-in-law` → `mothers-in-law`, `passer-by` → `passers-by`, `runner-up` → `runners-up`
+- 💬 **Template tag**: ``plurals`You have ${n} new message` `` → `"You have 3 new messages"`
 - 🔠 **Keeps your casing**: `Person` → `People`, `PERSON` → `PEOPLE`, `salesPerson` → `salesPeople`
 - 🧩 **Works on names in code**: `userProfile`, `user_category` and `blog post` change only the last word
 - 🆔 **Acronyms**: `API` → `APIs`, `URL` → `URLs`, `user ID` → `user IDs`
-- 🔢 **Counts**: `count(1200, "person", { locale: "en-US" })` → `"1,200 people"`, with Indian formatting via `en-IN`
+- 🔢 **Counts**: `count(1200, "person", { locale: "en-US" })` → `"1,200 people"`, with Indian formatting via `en-IN`, words (`"two files"`) and compact numbers (`"1.2K people"`)
+- 🇮🇳 **Indian English**: lakh, crore, rupee, paisa → paise, batsman → batsmen, sari, chapati and more
 - 💻 **Software words**: data, metadata, software, feedback and similar words stay the same
 - 🛠️ **Custom rules**: add your own irregular and uncountable words, in a separate instance if you like
 - 📦 **Zero dependencies**: TypeScript types, ESM and CommonJS, Node.js, browsers and edge runtimes
@@ -107,7 +110,48 @@ If your code already uses `pluralize(word, count, inclusive)` and its `plural`, 
 | `userProfile` | `userProfiles` | `userProfile` |
 | `API` | `APIs` | `API` |
 | `sheep` | `sheep` | `sheep` |
+| `cache` | `caches` | `cache` |
+| `paisa` | `paise` | `paisa` |
+| `mother-in-law` | `mothers-in-law` | `mother-in-law` |
 
+## Phrases
+
+In most phrases the last word changes (`blog post` → `blog posts`). A short list of phrases changes the first word instead, as dictionaries do:
+
+| Pattern | Example |
+|---|---|
+| `…-in-law` | `mother-in-law` → `mothers-in-law` |
+| `…-in-chief` | `editor-in-chief` → `editors-in-chief` |
+| `…-elect` | `president-elect` → `presidents-elect` |
+| `passer-by`, `runner-up`, `hanger-on`, `looker-on` | `runner-up` → `runners-up` |
+| `man-of-war`, `man-at-arms`, `lady-in-waiting` | `man-of-war` → `men-of-war` |
+
+Hyphens or spaces both work (`editor in chief` → `editors in chief`), in both directions. Other phrases such as `follow-up` keep changing the last word (`follow-ups`).
+
+## Template tag
+
+`plurals` is a tagged template. Each number you interpolate makes the words after it agree:
+
+```js
+import { plurals } from "plurly";
+
+plurals`You have ${3} new message`;        // "You have 3 new messages"
+plurals`You have ${1} new messages`;       // "You have 1 new message"
+plurals`${5} file in ${1} folder`;         // "5 files in 1 folder"
+plurals`${2} item selected`;               // "2 items selected"
+plurals`${n} {person|people}`;             // explicit forms: "1 person", "3 people"
+plurals`${2} file {was|were} deleted`;     // "2 files were deleted"
+plurals`There {is|are} ${4} file`;         // "There are 4 files"
+plurals.locale("en-IN")`${120000} rupee`;  // "1,20,000 rupees"
+```
+
+How it decides:
+
+- After a number, the phrase runs to the first punctuation mark, `{`, interpolation, end of the text, or a linking word (`of`, `in`, `and`, `is`, `ago`, `left`, words like `selected` that end in -ed, and similar). The last word of that phrase agrees: in `${3} new message in your inbox` it's `message`.
+- `{one|many}` picks the first form for 1 and -1 and the second otherwise. It follows the closest number before it, or the first number when it comes before all of them. Put it right after the number when the word before it isn't the noun (`${n} new {cactus|cacti}` would change `new`; write `${n} {new cactus|new cacti}`).
+- Only `number` and `bigint` values count. Other values, like the string `"3"`, are printed as they are.
+- `plurals.locale(locale)` returns a tag that formats numbers for that locale. An unknown locale prints plain digits.
+- `createPlurly()` instances have their own `plurals` that use their custom rules.
 ## API
 
 | Function | Returns | What it does |
@@ -117,6 +161,7 @@ If your code already uses `pluralize(word, count, inclusive)` and its `plural`, 
 | `isPlural(word)` | `boolean` | True for plural words, and for words with no separate plural |
 | `isSingular(word)` | `boolean` | True for singular words, and for words with no separate plural |
 | `count(n, word, options?)` | `string` | The number with the right form: `"1 file"`, `"3 files"` |
+| ``plurals`…` `` | `string` | Template tag: ``plurals`${n} file` `` → `"3 files"` |
 | `plurly(word, count?, inclusive?)` | `string` | Default export: singular when `count` is 1, plural otherwise |
 | `createPlurly()` | `Plurly` | A separate instance with its own custom rules |
 | `addIrregularRule(singular, plural)` | `void` | Adds an irregular pair |
@@ -133,6 +178,18 @@ None of them throw. Input that doesn't end in a word, such as `""` or `"123"`, i
 | `zero` | none | Word for zero: `{ zero: "no" }` → `"no files"` |
 | `locale` | none | Formats the number: `"en-US"` → `1,200`, `"en-IN"` → `1,20,000` |
 | `number` | `true` | `false` returns just the word in the right form |
+| `words` | `false` | Spells out 0 to 10: `count(2, "file", { words: true })` → `"two files"`, 0 → `"no files"` |
+| `compact` | `false` | Short numbers: `count(1200, "person", { compact: true })` → `"1.2K people"`. Uses `locale`, or `"en"`: with `"en-IN"`, 120000 → `"1.2L"` |
+
+```js
+count(0, "file", { words: true });                         // "no files"
+count(1, "file", { words: true });                         // "one file"
+count(12, "file", { words: true });                        // "12 files" (words only for 0 to 10)
+count(1500000, "user", { compact: true });                 // "1.5M users"
+count(120000, "rupee", { compact: true, locale: "en-IN" }); // "1.2L rupees"
+```
+
+`zero` wins over `words` for 0, and `words` wins over `compact` for 0 to 10. An unknown locale prints plain digits instead of throwing.
 
 ## Custom rules
 
@@ -163,7 +220,8 @@ words.plural("index"); // "indexes"
 
 - plurly covers English nouns. Some words have two accepted plurals (`indices` and `indexes`, `cacti` and `cactuses`). plurly picks one, and you can change it with `addIrregularRule`.
 - All-caps words of 2 to 5 letters are treated as acronyms (`API` → `APIs`). Longer all-caps words follow the normal rules (`PERSON` → `PEOPLE`).
-- Only the last word changes, so phrases like `mother-in-law` need a custom rule.
+- Only the last word changes, except for the [phrases](#phrases) listed above.
+- `data` and `media` are treated as having no separate plural, so `singular("data")` stays `"data"`.
 
 ## Contributing
 

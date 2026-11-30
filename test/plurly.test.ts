@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import plurly, { count, createPlurly, isPlural, isSingular, plural, singular } from "../src/index.js";
+import plurly, { count, createPlurly, isPlural, isSingular, plural, plurals, singular } from "../src/index.js";
 
 const PAIRS: [string, string][] = [
   ["cat", "cats"], ["box", "boxes"], ["church", "churches"], ["class", "classes"], ["wish", "wishes"],
@@ -146,14 +146,161 @@ describe("odd input", () => {
     expect(plural(undefined as unknown as string)).toBe("");
   });
 
+  // Best of 3 runs: ignores one-off pauses (GC, a busy machine) but still catches slow algorithms.
+  const best = (fn: () => void) => {
+    let min = Infinity;
+    for (let run = 0; run < 3; run++) {
+      const start = performance.now();
+      fn();
+      min = Math.min(min, performance.now() - start);
+    }
+    return min;
+  };
+
   it("is fast", () => {
-    const start = performance.now();
-    for (let i = 0; i < 20000; i++) plural(PAIRS[i % PAIRS.length]![0]);
-    expect(performance.now() - start).toBeLessThan(500);
+    expect(best(() => {
+      for (let i = 0; i < 20000; i++) plural(PAIRS[i % PAIRS.length]![0]);
+    })).toBeLessThan(500);
     const long = "a".repeat(100000) + "!";
+    expect(best(() => {
+      plural(long);
+      singular(long);
+    })).toBeLessThan(200);
+  });
+});
+
+describe("phrases where the first word changes", () => {
+  it.each([
+    ["mother-in-law", "mothers-in-law"],
+    ["brother-in-law", "brothers-in-law"],
+    ["son in law", "sons in law"],
+    ["Daughter-In-Law", "Daughters-In-Law"],
+    ["my sister-in-law", "my sisters-in-law"],
+    ["editor-in-chief", "editors-in-chief"],
+    ["commander in chief", "commanders in chief"],
+    ["passer-by", "passers-by"],
+    ["runner-up", "runners-up"],
+    ["hanger-on", "hangers-on"],
+    ["looker-on", "lookers-on"],
+    ["man-of-war", "men-of-war"],
+    ["man-at-arms", "men-at-arms"],
+    ["lady-in-waiting", "ladies-in-waiting"],
+    ["president-elect", "presidents-elect"],
+  ])("%s ↔ %s", (s, p) => {
+    expect(plural(s)).toBe(p);
+    expect(singular(p)).toBe(s);
+    expect(plural(p)).toBe(p);
+    expect(singular(s)).toBe(s);
+  });
+
+  it.each([
+    ["follow-up", "follow-ups"],
+    ["pin-up", "pin-ups"],
+    ["add-on", "add-ons"],
+    ["log in", "log ins"],
+    ["warm-up", "warm-ups"],
+  ])("leaves other phrases to the last word: %s → %s", (s, p) => {
+    expect(plural(s)).toBe(p);
+    expect(singular(p)).toBe(s);
+  });
+});
+
+describe("near misses", () => {
+  it.each([
+    ["slice", "slices"], ["splice", "splices"], ["accomplice", "accomplices"], ["teach", "teaches"],
+    ["reach", "reaches"], ["arch", "arches"], ["march", "marches"], ["specimen", "specimens"],
+    ["human", "humans"], ["abuse", "abuses"], ["database", "databases"], ["base", "bases"],
+  ])("plural(%s) → %s", (s, p) => {
+    expect(plural(s)).toBe(p);
+  });
+
+  it.each([
+    ["teaches", "teach"], ["reaches", "reach"], ["arches", "arch"], ["beaches", "beach"],
+    ["coaches", "coach"], ["abuses", "abuse"], ["causes", "cause"], ["clauses", "clause"],
+    ["olives", "olive"], ["puppies", "puppy"], ["cities", "city"], ["bases", "basis"],
+  ])("singular(%s) → %s", (p, s) => {
+    expect(singular(p)).toBe(s);
+  });
+});
+
+describe("count options", () => {
+  it.each([
+    [0, "file", { words: true }, "no files"],
+    [1, "file", { words: true }, "one file"],
+    [2, "file", { words: true }, "two files"],
+    [10, "person", { words: true }, "ten people"],
+    [11, "file", { words: true }, "11 files"],
+    [2.5, "hour", { words: true }, "2.5 hours"],
+    [-2, "degree", { words: true }, "-2 degrees"],
+    [0, "file", { words: true, zero: "zero" }, "zero files"],
+    [1200, "person", { compact: true }, "1.2K people"],
+    [1500000, "user", { compact: true }, "1.5M users"],
+    [1, "user", { compact: true }, "1 user"],
+    [120000, "rupee", { compact: true, locale: "en-IN" }, "1.2L rupees"],
+    [3, "file", { words: true, compact: true }, "three files"],
+    [1200, "file", { locale: "not a locale!" }, "1200 files"],
+    [1200, "file", { compact: true, locale: "not a locale!" }, "1200 files"],
+  ] as const)("count(%s, %s, %o)", (n, word, options, expected) => {
+    expect(count(n, word, options)).toBe(expected);
+  });
+
+  it("never throws on odd options", () => {
+    expect(count(3, "file", null as unknown as undefined)).toBe("3 files");
+    expect(count(3, "file", "x" as unknown as undefined)).toBe("3 files");
+  });
+});
+
+describe("plurals template tag", () => {
+  const n = 3;
+  it.each([
+    [plurals`You have ${3} new message`, "You have 3 new messages"],
+    [plurals`You have ${1} new messages`, "You have 1 new message"],
+    [plurals`${0} file`, "0 files"],
+    [plurals`${1} person`, "1 person"],
+    [plurals`${n} person`, "3 people"],
+    [plurals`${2} item selected`, "2 items selected"],
+    [plurals`${5} file in ${1} folder`, "5 files in 1 folder"],
+    [plurals`${2} day ago`, "2 days ago"],
+    [plurals`${4} task left.`, "4 tasks left."],
+    [plurals`${2} mother-in-law`, "2 mothers-in-law"],
+    [plurals`Found ${2} API`, "Found 2 APIs"],
+    [plurals`${3}% done`, "3% done"],
+    [plurals`${2} of the file`, "2 of the file"],
+    [plurals`${BigInt(2)} byte`, "2 bytes"],
+    [plurals`${"3"} file`, "3 file"],
+  ])("%s", (actual, expected) => {
+    expect(actual).toBe(expected);
+  });
+
+  it("explicit forms", () => {
+    expect(plurals`${3} {person|people}`).toBe("3 people");
+    expect(plurals`${1} {person|people}`).toBe("1 person");
+    expect(plurals`${2} file {was|were} deleted`).toBe("2 files were deleted");
+    expect(plurals`There {is|are} ${1} file`).toBe("There is 1 file");
+    expect(plurals`There {is|are} ${4} file`).toBe("There are 4 files");
+    expect(plurals`{a|b} and no number`).toBe("{a|b} and no number");
+  });
+
+  it("formats numbers for a locale", () => {
+    expect(plurals.locale("en-IN")`${120000} rupee`).toBe("1,20,000 rupees");
+    expect(plurals.locale("en-US")`${1200} person`).toBe("1,200 people");
+    expect(plurals.locale("not a locale!")`${1200} person`).toBe("1200 people");
+  });
+
+  it("uses the instance's own rules", () => {
+    const p = createPlurly();
+    p.addIrregularRule("index", "indexes");
+    expect(p.plurals`${2} index`).toBe("2 indexes");
+  });
+
+  it("never throws", () => {
+    const bad = { toString: () => { throw new Error("no"); } };
+    expect(() => plurals`${bad} ${2} file`).not.toThrow();
+    expect(plurals`${bad} ${2} file`).toBe(" 2 files");
+    expect(() => (plurals as unknown as (x: unknown) => string)(undefined)).not.toThrow();
+    const long = "word ".repeat(50000);
     const t = performance.now();
-    plural(long);
-    singular(long);
-    expect(performance.now() - t).toBeLessThan(200);
+    (plurals as unknown as (s: string[], v: number) => string)(["", long], 2);
+    expect(performance.now() - t).toBeLessThan(500);
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "plurly",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Pluralize and singularize English words, with TypeScript types, acronyms (API → APIs), case keeping and counts (\"3 files\"). A drop-in for the pluralize API.",
   "keywords": [
     "pluralize",

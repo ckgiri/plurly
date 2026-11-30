@@ -2,6 +2,21 @@
 
 export type Rule = readonly [RegExp, string];
 
+/** -ie words: hoodie → hoodies, not hoody. */
+const IE_WORDS = [
+  "hoodie", "techie", "foodie", "newbie", "indie", "veggie", "bookie", "junkie", "groupie", "genie", "birdie",
+  "necktie", "magpie", "sortie", "cutie", "beanie", "pixie", "budgie", "collie", "reverie", "menagerie", "coterie",
+  "rotisserie", "talkie",
+];
+
+/** -man words with a -men plural: chairman → chairmen. A list, because human, shaman and talisman take -s. */
+const MAN_WORDS = [
+  "business", "chair", "fire", "police", "sales", "spokes", "gentle", "fisher", "crafts", "post", "sports",
+  "camera", "fore", "work", "fresh", "lay", "middle", "horse", "snow", "cave", "milk", "door", "repair", "handy",
+  "congress", "states", "watch", "noble", "bats", "English", "French", "Irish", "Scots", "Dutch", "country",
+  "kins", "clergy", "journey", "marks", "boat", "lines", "ombuds", "weather", "anchor", "alder", "yeo", "trades",
+];
+
 /** singular → plural */
 export const IRREGULAR: ReadonlyArray<readonly [string, string]> = [
   ["person", "people"], ["man", "men"], ["woman", "women"], ["child", "children"], ["tooth", "teeth"],
@@ -9,18 +24,24 @@ export const IRREGULAR: ReadonlyArray<readonly [string, string]> = [
   ["blouse", "blouses"], ["ox", "oxen"], ["die", "dice"], ["criterion", "criteria"], ["phenomenon", "phenomena"],
   ["medium", "media"], ["bacterium", "bacteria"], ["curriculum", "curricula"], ["memorandum", "memoranda"],
   ["datum", "data"], ["genus", "genera"], ["corpus", "corpora"], ["octopus", "octopuses"],
+  ["quantum", "quanta"], ["erratum", "errata"], ["addendum", "addenda"], ["ovum", "ova"], ["locus", "loci"],
+  ["codex", "codices"], ["alga", "algae"], ["larva", "larvae"], ["alumna", "alumnae"], ["paisa", "paise"],
   ["leaf", "leaves"], ["loaf", "loaves"], ["thief", "thieves"], ["knife", "knives"], ["wife", "wives"],
   ["life", "lives"], ["wolf", "wolves"], ["half", "halves"], ["self", "selves"], ["shelf", "shelves"],
-  ["elf", "elves"], ["calf", "calves"], ["scarf", "scarves"], ["movie", "movies"], ["cookie", "cookies"],
+  ["elf", "elves"], ["calf", "calves"], ["scarf", "scarves"], ["sheaf", "sheaves"], ["movie", "movies"], ["cookie", "cookies"],
   ["rookie", "rookies"], ["zombie", "zombies"], ["selfie", "selfies"], ["smoothie", "smoothies"],
   ["calorie", "calories"], ["brownie", "brownies"], ["goalie", "goalies"], ["freebie", "freebies"],
   ["hippie", "hippies"], ["prairie", "prairies"], ["pie", "pies"], ["tie", "ties"], ["lie", "lies"],
   ["quiz", "quizzes"], ["axis", "axes"], ["passerby", "passersby"], ["canvas", "canvases"],
   ["this", "these"], ["that", "those"], ["is", "are"], ["was", "were"], ["has", "have"],
+  ...IE_WORDS.map((w) => [w, w + "s"] as const),
+  ...MAN_WORDS.map((w) => [w.toLowerCase() + "man", w.toLowerCase() + "men"] as const),
 ];
 
-/** Irregular words that also end longer words: salesperson → salespeople, grandchild → grandchildren. */
-export const COMPOUND = new Set(["person", "woman", "child", "tooth", "foot", "goose", "mouse", "movie", "cookie"]);
+/** Irregular words that also end longer words: salesperson → salespeople, housewife → housewives. */
+export const COMPOUND = new Set([
+  "person", "woman", "child", "tooth", "foot", "goose", "mouse", "movie", "cookie", "wife", "knife", "shelf", "wolf",
+]);
 
 /** Words with no separate plural form. */
 export const UNCOUNTABLE: readonly string[] = [
@@ -30,39 +51,74 @@ export const UNCOUNTABLE: readonly string[] = [
   "staff", "swine", "traffic", "trout", "weather", "wildlife", "headquarters", "mathematics", "physics",
   "economics", "athletics", "gymnastics", "pants", "scissors", "jeans", "research", "evidence", "progress",
   "health", "pollution", "garbage", "water", "chess", "aid", "bream", "carp", "cod", "elk", "pike", "tuna",
+  "spacecraft", "hovercraft", "watercraft", "barracks", "crossroads", "innings", "hertz", "yen", "rendezvous",
   // software words
   "data", "metadata", "software", "hardware", "firmware", "middleware", "malware", "spyware", "ransomware",
   "feedback", "analytics", "telemetry", "documentation", "bandwidth", "storage", "infrastructure", "tooling",
   "auth", "debris", "sms", "media", "pokemon", "emoji", "kudos",
 ];
 
+/**
+ * Phrases whose first word takes the plural: mother-in-law → mothers-in-law, passer-by → passers-by.
+ * [ending, the first words it applies to (null for any)]. Hyphens or spaces between the words.
+ */
+export const HEAD_FIRST: ReadonlyArray<readonly [RegExp, readonly string[] | null]> = [
+  [/[- ]in[- ]law$/i, null],
+  [/[- ]in[- ]chief$/i, null],
+  [/-elect$/i, null],
+  [/[- ]by$/i, ["passer", "passers"]],
+  [/[- ]up$/i, ["runner", "runners"]],
+  [/[- ]on$/i, ["hanger", "hangers", "looker", "lookers"]],
+  [/[- ]of[- ]war$/i, ["man", "men"]],
+  [/[- ]at[- ]arms$/i, ["man", "men"]],
+  [/[- ]in[- ]waiting$/i, ["lady", "ladies"]],
+];
+
+// -sis → -ses. "ba" is anchored so database → databases → database.
+const SIS = "^ba|analy|diagno|parenthe|progno|synop|the|cri|hypothe|ellip|oa|empha|paraly|neuro|psycho|metamorpho|neme|gene|dialy";
+
+// -ch said like k: stomach → stomachs.
+const CH_K = "stomach|epoch|monarch|patriarch|matriarch|oligarch|eunuch|tech|loch|triptych";
+
 export const PLURAL_RULES: readonly Rule[] = [
   [/(matr|append)ix$/i, "$1ices"],
   [/(vert|ind)ex$/i, "$1ices"],
   [/(alumn|cact|foc|fung|nucle|radi|stimul|syllab|bacill|hippopotam)us$/i, "$1i"],
   [/(her|potat|tomat|ech|vet|torped|embarg|volcan|mosquit|domin)o$/i, "$1oes"],
-  [/(analy|ba|diagno|parenthe|progno|synop|the|cri|hypothe|ellip|oa|empha|paraly)sis$/i, "$1ses"],
+  [new RegExp(`(${SIS})sis$`, "i"), "$1ses"],
   [/(m|l)ouse$/i, "$1ice"],
   [/(quiz)$/i, "$1zes"],
+  [new RegExp(`(${CH_K})$`, "i"), "$1s"],
   [/([^aeiouy]|qu)y$/i, "$1ies"],
-  [/(x|ch|ss|sh|zz|s)$/i, "$1es"],
+  [/(x|ch|ss|sh|zz|tz|s)$/i, "$1es"],
   [/$/, "s"],
 ];
 
 const S_ENDINGS =
-  "alias|status|campus|bus|virus|bonus|census|lens|gas|bias|atlas|plus|prospectus|apparatus|nexus|surplus|minus|chorus|circus|genius|walrus|iris|tennis|cosmos|ethos|thermos|asbestos";
+  "alias|status|campus|(?<!a)bus|syllabus|virus|bonus|census|lens|gas|bias|atlas|plus|prospectus|apparatus|nexus|surplus|minus|chorus|circus|genius|walrus|iris|tennis|cosmos|ethos|thermos|asbestos|sinus|fetus|foetus|lotus|caucus|thesaurus|polis|trellis";
+
+// Plurals of words that end in -i or -u: taxis → taxi, menus → menu (not "taxis" and "menus" as singulars).
+const I_U_WORDS =
+  "taxi|ski|alibi|safari|kiwi|wiki|bikini|martini|tsunami|salami|khaki|yeti|deli|sari|dhoti|chapati|roti|idli|yogi|swami|bindi|rangoli|jalebi|thali|rani|lathi|lungi|menu|guru|^emu|^gnu|tutu|hindu|sadhu";
+
+// Words ending in -che and -sse: caches → cache, not cach.
+const CHE_SSE =
+  "cach|nich|avalanch|moustach|mustach|quich|clich|crech|tranch|pastich|brioch|ganach|panach|microfich|(?:^|head|tooth|heart|back|ear|stomach)ach|^poss|finess|crevass|impass|mouss";
 
 export const SINGULAR_RULES: readonly Rule[] = [
   [/(matr|append)ices$/i, "$1ix"],
   [/(vert|ind)ices$/i, "$1ex"],
   [/(alumn|cact|foc|fung|nucle|radi|stimul|syllab|bacill|hippopotam)i$/i, "$1us"],
   [/(her|potat|tomat|ech|vet|torped|embarg|volcan|mosquit|domin)oes$/i, "$1o"],
-  [/(analy|ba|diagno|parenthe|progno|synop|the|cri|hypothe|ellip|oa|empha|paraly)ses$/i, "$1sis"],
-  [/(m|l)ice$/i, "$1ouse"],
+  [new RegExp(`(${SIS})ses$`, "i"), "$1sis"],
+  [/(^|dor|tit|wood|book|field)(m|l)ice$/i, "$1$2ouse"],
   [/(quiz)zes$/i, "$1"],
   [/([^aeiouy]|qu)ies$/i, "$1y"],
+  [new RegExp(`(${CHE_SSE})es$`, "i"), "$1e"],
+  [/(eau)s$/i, "$1"],
+  [new RegExp(`(${I_U_WORDS})s$`, "i"), "$1"],
   [new RegExp(`(${S_ENDINGS})(es)?$`, "i"), "$1"],
-  [/(x|ch|ss|sh|zz)es$/i, "$1"],
+  [/(x|ch|ss|sh|zz|tz)es$/i, "$1"],
   [/(ss|us|is)$/i, "$1"],
   [/s$/i, ""],
 ];

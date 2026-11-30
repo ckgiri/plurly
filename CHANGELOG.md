@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.1.0
+
+New features, and fixes for words that came out wrong. Results that were already right stay the same.
+
+- Much wider word coverage: a test corpus of 943 common nouns (everyday, software, business, Latin and Greek, Indian English) checked in both directions, plus 26 nouns that are the same in both forms. Where a dictionary accepts two plurals, plurly keeps the one it already gave (`indices`, `cacti`, `octopuses`, `schemas`, `formulas`, `stadiums`).
+- Phrases where the first word changes: `mother-in-law` → `mothers-in-law`, `editor-in-chief` → `editors-in-chief`, `passer-by` → `passers-by`, `runner-up` → `runners-up`, `hanger-on`, `looker-on`, `man-of-war`, `man-at-arms`, `lady-in-waiting` and `president-elect`. Hyphens or spaces, both directions.
+- `plurals` template tag: ``plurals`You have ${n} new message` `` → "You have 3 new messages", with explicit forms (`{person|people}`) and `plurals.locale("en-IN")` for number formatting.
+- `count` options: `words: true` spells out 0 to 10 ("two files", "no files"), and `compact: true` gives short numbers ("1.2K people", "1.2L rupees" with `en-IN`).
+- `count` no longer throws for an unknown locale or `null` options; it prints plain digits.
+- Faster: the lookup for compound words like salesperson now checks only the compound words.
+
+### Changed results
+
+Each of these was wrong in 1.0.x.
+
+- `plural`: slice, splice, chalice and accomplice were returned unchanged; they now get -s.
+- `plural`: -ch words said like k take -s: stomach → stomachs, epoch → epochs, tech → techs (also monarch, patriarch, matriarch, oligarch, eunuch, loch, triptych). They were stomaches, epoches, teches.
+- `plural`: waltz → waltzes and blitz → blitzes (were waltzs, blitzs).
+- `singular`: -che and -sse words keep their e: caches → cache, niches → niche, aches and headaches → ache, headache, avalanches, moustaches, quiches, cliches, tranches, posses, crevasses, impasses, finesses. They lost the e (cach, nich).
+- `singular`: databases → database and codebases → codebase (were databasis, codebasis). `bases` still gives basis.
+- `singular`: abuses → abuse (was abus).
+- -ie words: hoodies → hoodie, techies → techie, foodies, newbies, indies, veggies, bookies, junkies, groupies, genies, birdies, neckties, magpies, sorties, cuties, beanies, pixies, budgies, collies, reveries, menageries, coteries, rotisseries, walkie-talkies (were hoody, techy, ...).
+- -i and -u words: taxis → taxi, menus → menu, wikis → wiki, gurus → guru, and skis, alibis, safaris, kiwis, bikinis, martinis, tsunamis, salamis, khakis, yetis, delis, emus, gnus, tutus, saris, dhotis, chapatis, rotis, idlis, yogis, swamis, sadhus, bindis, rangolis, jalebis, thalis, ranis. `singular` returned them unchanged and `plural` added -es (taxises).
+- bureaus → bureau and plateaus → plateau (were unchanged, and `plural` gave bureauses).
+- -sis words: neurosis, psychosis, metamorphosis, nemesis, genesis and dialysis → -ses (were neurosises), and back.
+- `singular`: metropolises, trellises, sinuses, fetuses, lotuses, caucuses and thesauruses lose -es (were metropolise, sinuse).
+- -man words: businessman → businessmen, chairman, fireman, policeman, salesman, spokesman, gentleman, batsman and about 40 more (were businessmans). human, shaman and talisman still take -s.
+- Compounds of wife, knife, shelf and wolf: housewife → housewives, midwife, penknife, bookshelf, werewolf (were housewifes).
+- New irregular plurals: sheaf → sheaves, locus → loci, codex → codices, quantum → quanta, erratum → errata, addendum → addenda, ovum → ova, alga → algae, larva → larvae, alumna → alumnae, paisa → paise.
+- Same in both forms: spacecraft, hovercraft, watercraft, barracks, crossroads, innings, hertz, yen, rendezvous (were spacecrafts, barrack, inning, ...).
+- The phrases above: `mother-in-law` gave mother-in-laws, `runner-up` gave runner-ups, `passer-by` gave passer-bies.
+
 ## 1.0.1
 
 No changes to how the library behaves; upgrading is safe.
