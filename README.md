@@ -34,6 +34,13 @@ singular("Categories"); // "Category"
 count(3, "file");     // "3 files"
 ```
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ckgiri/plurly/main/docs/plurly-preview-dark.png">
+    <img src="https://raw.githubusercontent.com/ckgiri/plurly/main/docs/plurly-preview.png" alt="Two tables: plural() turns person into people, category into categories, child into children, API into APIs and userProfile into userProfiles, and keeps data as data; count() gives no files, 1 file, 3 files, 1,200 people and 1,20,000 rupees." width="100%">
+  </picture>
+</p>
+
 ## ✨ Features
 
 - 🔤 **Plural and singular**: regular words, irregular words (child → children) and Latin and Greek forms (criterion → criteria)
