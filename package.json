@@ -1,0 +1,67 @@
+{
+  "name": "plurly",
+  "version": "1.0.0",
+  "description": "Pluralize and singularize English words, with TypeScript types, acronyms (API → APIs), case keeping and counts (\"3 files\"). A drop-in for the pluralize API.",
+  "keywords": [
+    "pluralize",
+    "plural",
+    "singular",
+    "inflection",
+    "inflector",
+    "english",
+    "words",
+    "count",
+    "i18n",
+    "text",
+    "typescript",
+    "grammar",
+    "nouns"
+  ],
+  "license": "MIT",
+  "author": "CK Giri <ckgdev@gmail.com>",
+  "homepage": "https://github.com/ckgiri/plurly",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ckgiri/plurly.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ckgiri/plurly/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
